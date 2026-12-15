@@ -18,6 +18,8 @@ def generate_config(
         args,
 ):
     boole_epoch = args.get("boole_epoch", constants.BOOLE_DORMANT_EPOCH)
+    network_params = args["network"].get("network_params", {})
+    glamsterdam_epoch = ssv_glamsterdam_epoch(args, network_params)
     discovery = "mdns" if enr == "" else "discv5"
 
     # Prepare data for the template
@@ -45,6 +47,10 @@ def generate_config(
         MetricsAPIPort=SSV_METRICS_PORT,
         EnableTraces=True,
         BooleEpoch=boole_epoch,
+        GlamsterdamScheduled=glamsterdam_epoch != None,
+        GlamsterdamEpoch=glamsterdam_epoch if glamsterdam_epoch != None else 0,
+        # The share proofs of possession sign the chain ID, so the node needs it once the fork is scheduled.
+        ChainID=int(network_params.get("network_id", "3151908")),
     )
 
     ssv_config_template = read_file("config.yml.tmpl")
@@ -60,6 +66,24 @@ def generate_config(
     )
 
     return rendered_artifact
+
+def ssv_glamsterdam_epoch(args, network_params):
+    """The SSV Glamsterdam fork epoch from the ssv_glamsterdam_epoch param, or None (unscheduled).
+
+    The fork (share proof of possession + gossip message id v2) activates with Ethereum's Gloas fork on the live
+    networks. The param is an epoch, "gloas" for network.network_params.gloas_fork_epoch, or null (the default).
+    """
+    value = args.get("ssv_glamsterdam_epoch", None)
+    if value == None:
+        return None
+    if value == "gloas":
+        value = network_params.get("gloas_fork_epoch", None)
+        if value == None:
+            fail("ssv_glamsterdam_epoch: gloas needs network.network_params.gloas_fork_epoch")
+    epoch = int(value)
+    if epoch < 0:
+        fail("ssv_glamsterdam_epoch must be a non-negative epoch, got {}".format(value))
+    return epoch
 
 SSV_CONFIG_DIR_PATH_ON_SERVICE = "/ssv-config"
 
