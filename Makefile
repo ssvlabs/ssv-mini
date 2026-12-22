@@ -38,9 +38,11 @@ check-deps:
 
 # Optional params overrides, substituted into a generated copy of PARAMS_FILE (the sources stay
 # untouched). GLOAS_FORK_EPOCH retunes the ePBS fork (gloas params only); BOOLE_FORK_EPOCH retunes
-# the SSV Boole fork (boole and gloas params); PRE_REGISTER_VALIDATORS bulk-registers the static
-# keyshares at bring-up (see main.star Step 4), and PRE_REGISTER_COUNT registers only the first N of
-# them — the aetheria#176 pool split, leaving the rest for the executor's committee suites (cohort D).
+# the SSV Boole fork (boole and gloas params); SSV_GLAMSTERDAM_FORK_EPOCH schedules the SSV
+# Glamsterdam fork: an epoch, gloas (the Gloas fork epoch) or off (gloas params only);
+# PRE_REGISTER_VALIDATORS bulk-registers the static keyshares at bring-up (see main.star Step 4), and
+# PRE_REGISTER_COUNT registers only the first N of them — the aetheria#176 pool split, leaving the rest
+# for the executor's committee suites (cohort D).
 # SSV_COUNT / ANCHOR_COUNT override nodes.ssv.count /
 # nodes.anchor.count to run a mixed SSV+Anchor committee (e.g. SSV_COUNT=2 ANCHOR_COUNT=2 for the
 # aetheria (boole) cross-client interop run); their sum must be a valid cluster size (4/7/10/13).
@@ -48,6 +50,7 @@ check-deps:
 # restart-ssv-nodes helper.)
 GLOAS_FORK_EPOCH?=
 BOOLE_FORK_EPOCH?=
+SSV_GLAMSTERDAM_FORK_EPOCH?=
 PRE_REGISTER_VALIDATORS?=
 PRE_REGISTER_COUNT?=
 SSV_COUNT?=
@@ -57,7 +60,7 @@ GENERATED_PARAMS=.params.generated.yaml
 .PHONY: run
 run: check-deps ensure-keys
 	@PARAMS="$(PARAMS_FILE)"; \
-	if [ -n "$(GLOAS_FORK_EPOCH)" ] || [ -n "$(BOOLE_FORK_EPOCH)" ] || [ -n "$(PRE_REGISTER_VALIDATORS)" ] || [ -n "$(PRE_REGISTER_COUNT)" ] || [ -n "$(SSV_COUNT)" ] || [ -n "$(ANCHOR_COUNT)" ]; then \
+	if [ -n "$(GLOAS_FORK_EPOCH)" ] || [ -n "$(BOOLE_FORK_EPOCH)" ] || [ -n "$(SSV_GLAMSTERDAM_FORK_EPOCH)" ] || [ -n "$(PRE_REGISTER_VALIDATORS)" ] || [ -n "$(PRE_REGISTER_COUNT)" ] || [ -n "$(SSV_COUNT)" ] || [ -n "$(ANCHOR_COUNT)" ]; then \
 		cp "$(PARAMS_FILE)" "$(GENERATED_PARAMS)"; \
 		if [ -n "$(GLOAS_FORK_EPOCH)" ]; then \
 			grep -q '^[[:space:]]*gloas_fork_epoch:' "$(GENERATED_PARAMS)" || { echo "Error: GLOAS_FORK_EPOCH set but $(PARAMS_FILE) has no gloas_fork_epoch key"; exit 1; }; \
@@ -66,6 +69,16 @@ run: check-deps ensure-keys
 		if [ -n "$(BOOLE_FORK_EPOCH)" ]; then \
 			grep -q '^[[:space:]]*boole_epoch:' "$(GENERATED_PARAMS)" || { echo "Error: BOOLE_FORK_EPOCH set but $(PARAMS_FILE) has no boole_epoch key"; exit 1; }; \
 			sed -E 's|^([[:space:]]*boole_epoch:)[[:space:]]*[0-9]+.*|\1 $(BOOLE_FORK_EPOCH)|' "$(GENERATED_PARAMS)" > "$(GENERATED_PARAMS).tmp" && mv "$(GENERATED_PARAMS).tmp" "$(GENERATED_PARAMS)"; \
+		fi; \
+		if [ -n "$(SSV_GLAMSTERDAM_FORK_EPOCH)" ]; then \
+			grep -q '^ssv_glamsterdam_epoch:' "$(GENERATED_PARAMS)" || { echo "Error: SSV_GLAMSTERDAM_FORK_EPOCH set but $(PARAMS_FILE) has no ssv_glamsterdam_epoch key"; exit 1; }; \
+			case "$(SSV_GLAMSTERDAM_FORK_EPOCH)" in \
+				gloas) epoch=gloas;; \
+				off) epoch=null;; \
+				*[!0-9]*|0?*) echo "Error: SSV_GLAMSTERDAM_FORK_EPOCH must be an epoch with no leading zeros (a leading 0 could parse as octal in YAML 1.1), gloas or off, got: '$(SSV_GLAMSTERDAM_FORK_EPOCH)'"; exit 1;; \
+				*) epoch=$(SSV_GLAMSTERDAM_FORK_EPOCH);; \
+			esac; \
+			sed -E "s|^(ssv_glamsterdam_epoch:).*|\1 $$epoch|" "$(GENERATED_PARAMS)" > "$(GENERATED_PARAMS).tmp" && mv "$(GENERATED_PARAMS).tmp" "$(GENERATED_PARAMS)"; \
 		fi; \
 		if [ -n "$(PRE_REGISTER_VALIDATORS)" ]; then \
 			grep -q '^pre_register_validators:' "$(GENERATED_PARAMS)" || { echo "Error: PRE_REGISTER_VALIDATORS set but $(PARAMS_FILE) has no pre_register_validators key"; exit 1; }; \
@@ -85,7 +98,7 @@ run: check-deps ensure-keys
 			sed -E '/^[[:space:]]*anchor:[[:space:]]*$$/,/count:/ s|^([[:space:]]*count:)[[:space:]]*[0-9]+.*|\1 $(ANCHOR_COUNT)|' "$(GENERATED_PARAMS)" > "$(GENERATED_PARAMS).tmp" && mv "$(GENERATED_PARAMS).tmp" "$(GENERATED_PARAMS)"; \
 		fi; \
 		PARAMS="$(GENERATED_PARAMS)"; \
-		echo "──── Params overrides applied ($$PARAMS): GLOAS_FORK_EPOCH=$(GLOAS_FORK_EPOCH) BOOLE_FORK_EPOCH=$(BOOLE_FORK_EPOCH) PRE_REGISTER_VALIDATORS=$(PRE_REGISTER_VALIDATORS) PRE_REGISTER_COUNT=$(PRE_REGISTER_COUNT) SSV_COUNT=$(SSV_COUNT) ANCHOR_COUNT=$(ANCHOR_COUNT) ────"; \
+		echo "──── Params overrides applied ($$PARAMS): GLOAS_FORK_EPOCH=$(GLOAS_FORK_EPOCH) BOOLE_FORK_EPOCH=$(BOOLE_FORK_EPOCH) SSV_GLAMSTERDAM_FORK_EPOCH=$(SSV_GLAMSTERDAM_FORK_EPOCH) PRE_REGISTER_VALIDATORS=$(PRE_REGISTER_VALIDATORS) PRE_REGISTER_COUNT=$(PRE_REGISTER_COUNT) SSV_COUNT=$(SSV_COUNT) ANCHOR_COUNT=$(ANCHOR_COUNT) ────"; \
 	fi; \
 	if grep -qE '^use_recorded_txs:[[:space:]]*true' "$$PARAMS"; then ./scripts/record-txs.sh --if-stale || exit 1; fi; \
 	echo "──── Starting SSV testnet ────"; \

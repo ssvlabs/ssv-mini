@@ -20,9 +20,15 @@ ssv:
     RegistrySyncOffset: "{{ .RegistrySyncOffset }}"
     RegistryContractAddr: "{{ .RegistryContractAddr }}"
     DiscoveryProtocolID: "{{ .DiscoveryProtocolID }}"
+{{- if .GlamsterdamScheduled }}
+    ChainID: {{ .ChainID }}
+{{- end }}
     Forks:
       GasLimit36: 0
       Boole: {{ .BooleEpoch }}
+{{- if .GlamsterdamScheduled }}
+      Glamsterdam: {{ .GlamsterdamEpoch }}
+{{- end }}
 exporter:
   Enabled: {{ .ExporterEnabled }}
   Mode: "{{ .ExporterMode }}"

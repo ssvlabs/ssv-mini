@@ -25,12 +25,12 @@
 # is reproducible. To bump a client: read the new tag's digest
 # (`docker buildx imagetools inspect <image:tag>`), validate a run, then update el_image / cl_image below.
 #
-# Gloas is purely beacon-driven on the SSV side: the node reads GLOAS_FORK_EPOCH from the beacon
-# node's /config/spec at runtime, so no SSV-side fork knob is needed. Boole (the SSV-protocol fork) is
-# independent of Gloas and — postponed by the SSV team — stays DORMANT through Glamsterdam, so ePBS is
-# validated pre-Boole (Alan): per-validator aggregator runner, Alan gossip topics/domain. boole_epoch
-# below keeps Boole dormant; override via BOOLE_FORK_EPOCH to activate it (the (boole) suite on
-# local_testnet_boole covers it).
+# The node reads GLOAS_FORK_EPOCH from the beacon node's /config/spec at runtime; the SSV-side rules that come
+# with Glamsterdam (share proof of possession, gossip message id v2) are a separate fork, ssv_glamsterdam_epoch
+# below. Boole (the SSV-protocol fork) is independent of Gloas and — postponed by the SSV team — stays DORMANT
+# through Glamsterdam, so ePBS is validated pre-Boole (Alan): per-validator aggregator runner, Alan gossip
+# topics/domain. boole_epoch below keeps Boole dormant; override via BOOLE_FORK_EPOCH to activate it (the
+# (boole) suite on local_testnet_boole covers it).
 #
 # Monitor (E2M) is enabled and Gloas-aware: ethereum2-monitor#504 decodes the Gloas blocks, and #510 grades
 # the ePBS duties (§6 payload status and execution block from the envelope, PTC votes, the §2
@@ -122,6 +122,15 @@ monitor:
 # Dormant Boole: BOOLE_DORMANT_EPOCH, the default anyway (utils/constants.star explains why not MaxUint64),
 # spelled out so BOOLE_FORK_EPOCH has a key to substitute.
 boole_epoch: 1000000000
+
+# The SSV Glamsterdam fork (Forks.Glamsterdam in the node config): share proof of possession and gossip message id
+# v2, which activate with Ethereum's Glamsterdam fork on the live networks. An epoch, gloas (gloas_fork_epoch above),
+# or null (unscheduled, the default); override via SSV_GLAMSTERDAM_FORK_EPOCH (an epoch, gloas or off). From the fork
+# on the nodes accept only registrations whose shares carry proofs, and before it only ones without: past the fork,
+# register with a tool that writes them (on a devnet, ssv's scripts/sharepop-devnet with the keys in static/keys).
+# The bring-up's own registrations (pre_register_validators) must land before the fork. Leave it null on a mixed
+# committee: Anchor's Gloas build (epbs) has no share PoP.
+ssv_glamsterdam_epoch: null
 
 nodes:
   ssv:

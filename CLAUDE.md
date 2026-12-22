@@ -61,6 +61,7 @@ Network configuration is controlled via `params.yaml`:
 - `epoch_aligned_genesis` (requires `use_recorded_txs`): Put genesis in the past (negative ethereum-package `genesis_delay`) so the SSV nodes come up just before epoch 1 — an SSV node can't attest in epoch 0 (`attestation data source >= target`). Budget in `contract/recorded.star`
 - `params-fast.yaml`: both of the above plus pre-registration, no dora, no monitor — the quickest standalone e2e bring-up. It answers "does the cluster attest", it doesn't replace the default run: registrations always arrive through history sync (never live event sync), the nodes never see genesis or a full epoch 0, there's no dora or E2M, and aetheria's validator-registering suites revert on it (`ValidatorAlreadyExists`). Time a params file end to end with `scripts/bench-kurtosis.sh <params-file>`
 - `boole_epoch`: Boole fork activation epoch
+- `ssv_glamsterdam_epoch` (gloas params): the SSV Glamsterdam fork (share proof of possession + gossip message id v2) — an epoch, `gloas` for the Gloas fork epoch, or null (unscheduled, the default). Scheduled, it renders `ChainID` and `Forks.Glamsterdam` into the SSV node config, and from the fork on the nodes accept only registrations whose shares carry proofs of possession (on a devnet, ssv's `scripts/sharepop-devnet` writes them with the operator keys in `static/keys`). Leave it null on a mixed SSV+Anchor committee: Anchor's Gloas build has no share PoP
 - `network.network_params.fulu_fork_epoch`: Fulu activation epoch (default 0 = at genesis; set a small epoch >0 to test the Electra→Fulu transition)
 - `monitor.enabled`: Enable monitoring stack
 - `images.*`: per-network overrides of the service images pinned in `constants.env`; a participant's `el_image` / `cl_image` likewise overrides the constants.env default for its client type
@@ -68,6 +69,7 @@ Network configuration is controlled via `params.yaml`:
 Make-level overrides (substituted into a generated copy of `PARAMS_FILE`, sources untouched):
 - `GLOAS_FORK_EPOCH=N`: retune the ePBS fork epoch (gloas params only)
 - `BOOLE_FORK_EPOCH=N`: retune the SSV Boole fork epoch (boole and gloas params; gloas keeps Boole dormant unless set)
+- `SSV_GLAMSTERDAM_FORK_EPOCH=N|gloas|off`: schedule the SSV Glamsterdam fork (gloas params only; unscheduled unless set)
 - `PRE_REGISTER_VALIDATORS=true|false`: toggle the flag above without editing the file
 - `PRE_REGISTER_COUNT=N`: partition the pool (cohort P = first N keyshares), leaving D for a registering suite — the aetheria#176 split (requires `PRE_REGISTER_VALIDATORS=true`; validated at plan time)
 
