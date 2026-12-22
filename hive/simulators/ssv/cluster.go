@@ -146,7 +146,7 @@ func runClusterAttests(t *hivesim.T) {
 	eth1WS := fmt.Sprintf("ws://%s:8546", el.IP)
 	if premined {
 		// The registry events are already past the follow distance: start right away.
-		startSSVNodes(t, types["ssv-node"], dir, beacon.base, eth1WS, rec.SSVNetworkProxy)
+		startSSVNodes(t, types["ssv-node"], dir, beacon.base, eth1WS, rec.SSVNetworkProxy, chainID)
 		step("%d SSV nodes started", operatorCount)
 	}
 
@@ -183,7 +183,7 @@ func runClusterAttests(t *hivesim.T) {
 			t.Fatalf("waiting for follow distance: %v", err)
 		}
 		step("EL at block %d: registry events past the follow distance", lastBlock+ssvFollowDistance)
-		startSSVNodes(t, types["ssv-node"], dir, beacon.base, eth1WS, rec.SSVNetworkProxy)
+		startSSVNodes(t, types["ssv-node"], dir, beacon.base, eth1WS, rec.SSVNetworkProxy, chainID)
 		step("%d SSV nodes started", operatorCount)
 	}
 
@@ -243,14 +243,14 @@ func waitClusterLive(ctx context.Context, t *hivesim.T, step func(string, ...any
 	}
 }
 
-func startSSVNodes(t *hivesim.T, clientType, dir, beaconURL, eth1WS, registry string) {
+func startSSVNodes(t *hivesim.T, clientType, dir, beaconURL, eth1WS, registry string, chainID int) {
 	var (
 		wg   sync.WaitGroup
 		mu   sync.Mutex
 		errs []string
 	)
 	for i := 0; i < operatorCount; i++ {
-		cfg, err := renderSSVConfig(dir, i, beaconURL, eth1WS, registry)
+		cfg, err := renderSSVConfig(dir, i, beaconURL, eth1WS, registry, chainID)
 		if err != nil {
 			t.Fatalf("ssv-node-%d config: %v", i, err)
 		}

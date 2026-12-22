@@ -22,7 +22,9 @@ def generate_config(
     glamsterdam_epoch = ssv_glamsterdam_epoch(args, network_params)
     discovery = "mdns" if enr == "" else "discv5"
 
-    # Prepare data for the template
+    # Prepare data for the template. The hive simulator renders the same template from its own copy of this
+    # data (ssvConfigData in hive/simulators/ssv/ssv.go): give a field you add here a value there too, or hive
+    # fails as the SSV nodes start. `go test` in hive/simulators/ssv checks for that.
     data = struct(
         LogLevel="debug",
         LogFormat="json",
