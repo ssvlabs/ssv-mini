@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    # reopened: pushes made while a PR is closed fire no synchronize.
+    types: [opened, synchronize, reopened]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hive-simulator:
+    # The hive simulator's Go checks. Its test renders nodes/ssv/config.yml.tmpl, the Kurtosis package's SSV node
+    # config, with the simulator's own data (ssvConfigData), so a field the template gains without one there fails
+    # here rather than in a hive run. Every PR runs it, not only ones under hive/: the template lives in nodes/ssv.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hive/simulators/ssv
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # The steps below run the PR's own code; it needs no token left in .git/config.
+          persist-credentials: false
+
+      - name: Setup Go
+        id: setup-go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: hive/simulators/ssv/go.mod
+          cache-dependency-path: hive/simulators/ssv/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        # Also runs when vet fails, so a single push reports both.
+        if: ${{ !cancelled() && steps.setup-go.outcome == 'success' }}
+        run: go test ./...

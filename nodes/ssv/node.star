@@ -24,7 +24,7 @@ def generate_config(
 
     # Prepare data for the template. The hive simulator renders the same template from its own copy of this
     # data (ssvConfigData in hive/simulators/ssv/ssv.go): give a field you add here a value there too, or hive
-    # fails as the SSV nodes start. `go test` in hive/simulators/ssv checks for that.
+    # fails as the SSV nodes start. `go test` in hive/simulators/ssv, which CI runs on every PR, checks for that.
     data = struct(
         LogLevel="debug",
         LogFormat="json",
