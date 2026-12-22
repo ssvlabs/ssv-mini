@@ -119,6 +119,10 @@ How it works, writing tests and the comparison: `hive/README.md`.
 SSV_IMAGE=node/ssv:my-branch hive/run.sh   # needs Go + Docker
 ```
 
+The simulator renders `nodes/ssv/config.yml.tmpl` from its own copy of `node.star`'s template data (`ssvConfigData`
+in `hive/simulators/ssv/ssv.go`), so a field added to the template needs a value there too, or hive fails as the SSV
+nodes start. `cd hive/simulators/ssv && go test ./...` checks, and CI (`.github/workflows/ci.yml`) runs it on every PR.
+
 ## Health Checks
 
 ```bash

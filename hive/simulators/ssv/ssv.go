@@ -25,7 +25,8 @@ const (
 )
 
 // ssvConfigData mirrors the data nodes/ssv/node.star feeds config.yml.tmpl, so both harnesses render
-// the same node config from the same template.
+// the same node config from the same template. It needs every field the template uses, or rendering
+// fails as the SSV nodes start: ssv_test.go checks.
 type ssvConfigData struct {
 	LogLevel, LogFormat, DBPath              string
 	BeaconNodeAddr, ETH1Addr                 string
@@ -39,11 +40,13 @@ type ssvConfigData struct {
 	SSVAPIPort, MetricsAPIPort               int
 	EnableTraces                             bool
 	BooleEpoch                               int
+	GlamsterdamScheduled                     bool
+	GlamsterdamEpoch, ChainID                int
 }
 
 // renderSSVConfig writes the config for SSV node `index` (0-based, like ssv-mini) and returns its path.
-// registry is the SSVNetwork proxy the recording deployed.
-func renderSSVConfig(dir string, index int, beaconURL, eth1WS, registry string) (string, error) {
+// registry is the SSVNetwork proxy the recording deployed, and chainID the devnet's.
+func renderSSVConfig(dir string, index int, beaconURL, eth1WS, registry string, chainID int) (string, error) {
 	tmpl, err := template.ParseFiles(filepath.Join(fixturesDir, "ssv-config.yml.tmpl"))
 	if err != nil {
 		return "", err
@@ -71,6 +74,9 @@ func renderSSVConfig(dir string, index int, beaconURL, eth1WS, registry string) 
 		SSVAPIPort:           ssvAPIPort,
 		MetricsAPIPort:       ssvMetricsPort,
 		BooleEpoch:           booleDormant,
+		// The SSV Glamsterdam fork stays unscheduled, ssv-mini's default, so the template renders neither
+		// ChainID nor Forks.Glamsterdam. ChainID is still the devnet's, as in node.star.
+		ChainID: chainID,
 	}
 	var buf bytes.Buffer
 	if err := tmpl.Execute(&buf, data); err != nil {
